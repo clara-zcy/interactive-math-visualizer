@@ -1,0 +1,58 @@
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: 结构检查（frontmatter / 行数 / 索引一致 / 外链 / 垃圾文件）
+        run: python3 scripts/check_skill.py .
+
+      - name: 语法检查（每个 demo 的 <script> 块）
+        run: |
+          if [ ! -d demos ]; then echo "no demos/ (lean package) — skipped"; exit 0; fi
+          fail=0
+          for f in demos/*.html; do
+            if [ "$(basename "$f")" = "index.html" ]; then continue; fi
+            perl -0777 -ne 'print $1 if /<script>(.*?)<\/script>/s' "$f" > /tmp/block.js
+            if ! node --check /tmp/block.js 2>/tmp/err; then
+              echo "::error file=$f::$(head -1 /tmp/err)"
+              fail=1
+            fi
+          done
+          exit $fail
+
+      - name: 自检（?selftest=1 必须 PASS）
+        run: |
+          if [ ! -d demos ]; then echo "no demos/ (lean package) — skipped"; exit 0; fi
+          CH=$(command -v google-chrome || command -v chromium-browser || command -v chromium || true)
+          if [ -z "$CH" ]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq chromium >/dev/null 2>&1 || true
+            CH=$(command -v chromium || true)
+          fi
+          if [ -z "$CH" ]; then echo "::error::no chrome/chromium on runner"; exit 1; fi
+          "$CH" --version
+          fail=0
+          for f in demos/*.html; do
+            if [ "$(basename "$f")" = "index.html" ]; then continue; fi
+            out=$("$CH" --headless=new --disable-gpu --no-sandbox --hide-scrollbars \
+                  --virtual-time-budget=3000 \
+                  --dump-dom "file://$PWD/$f?selftest=1" 2>/dev/null \
+                  | grep -o 'id="selftest"[^>]*>[^<]*' | sed 's/.*>//' | tr -d '\n')
+            case "$out" in
+              PASS*) ;;
+              *) echo "::error file=$f::selftest=$out"; fail=1 ;;
+            esac
+          done
+          exit $fail
