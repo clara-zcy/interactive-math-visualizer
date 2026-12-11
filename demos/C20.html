@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>C20 定积分：黎曼和逼近</title>
+<style>
+  :root{--bg:#f6f8fb;--card:#fff;--fg:#1a2130;--muted:#68748a;--line:#e2e8f2;
+        --c1:#2563eb;--c2:#e11d48;--c3:#0e9f6e;--tint:#f1f5fb}
+  @media (prefers-color-scheme:dark){
+    :root{--bg:#0d1220;--card:#151c2b;--fg:#e7edf8;--muted:#8b98ae;--line:#26303f;
+          --c1:#7aa7ff;--c2:#ff8095;--c3:#3ddc97;--tint:#1a2333}
+  }
+  *{box-sizing:border-box}
+  body{margin:0;padding:22px 14px 40px;background:var(--bg);color:var(--fg);
+       font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+       -webkit-text-size-adjust:100%}
+  .wrap{max-width:640px;margin:0 auto}
+  h1{font-size:18px;margin:0 0 6px;line-height:1.4}
+  .sub{margin:0 0 14px;color:var(--muted);font-size:13px;line-height:1.6}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 10px 6px}
+  svg{width:100%;height:auto;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+  svg:focus{outline:none}
+  svg:focus-visible{outline:2px solid var(--c1);outline-offset:2px}
+  .grid line{stroke:var(--line);stroke-width:1}
+  .axes line{stroke:var(--muted);stroke-width:1.1;opacity:.55}
+  .tick{fill:var(--muted);font-size:9.5px}
+  .lbl{fill:var(--fg);font-size:12px}
+  .lbl,.tick{paint-order:stroke;stroke:var(--card);stroke-width:3px;stroke-linejoin:round}
+  .locus{fill:none;stroke:var(--c3);stroke-width:1.8;opacity:.92}
+  .s1{fill:none;stroke:var(--c1);stroke-width:2.4;stroke-linecap:round}
+  .s2{fill:none;stroke:var(--c2);stroke-width:2.4;stroke-linecap:round}
+  .dash{fill:none;stroke:var(--muted);stroke-width:1.2;stroke-dasharray:4 4;opacity:.85}
+  .dot{fill:var(--fg)} .cdot{fill:var(--c3)}
+  .handle{cursor:grab} svg.dragging .handle{cursor:grabbing}
+  .out{display:flex;flex-wrap:wrap;gap:4px 18px;justify-content:center;margin-top:9px;
+       font-size:13px;font-variant-numeric:tabular-nums}
+  .res{margin-top:6px;text-align:center;font-size:11.5px;color:var(--muted);
+       font-variant-numeric:tabular-nums}
+  .ctrl{display:flex;flex-wrap:wrap;gap:6px 10px;justify-content:center;margin-top:10px}
+  button{font:inherit;font-size:12.5px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);
+         background:var(--card);color:var(--fg);cursor:pointer}
+  button[aria-pressed="true"]{border-color:var(--c1);color:var(--c1);font-weight:600}
+  .sl{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted)}
+  .sl b{color:var(--fg);font-weight:600;min-width:36px;text-align:right;
+        font-variant-numeric:tabular-nums}
+  .sl input{width:104px;accent-color:var(--c1)}
+  .proof{margin-top:20px;font-size:13.5px;line-height:1.75}
+  .proof h2{font-size:13px;margin:0 0 6px;color:var(--muted);font-weight:600}
+  .eq{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;background:var(--tint);
+      border-radius:8px;padding:8px 10px;margin:7px 0;overflow-x:auto}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+  .proof .eq{font-family:inherit;font-size:13px;line-height:1.75;letter-spacing:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>C20 定积分：黎曼和逼近</h1>
+  <p class="sub">n 越大，一排矩形越贴曲边梯形；Sₙ 单调逼近 8/3</p>
+
+  <div class="card">
+    <svg id="fig" viewBox="0 0 320 250" tabindex="0" role="application"
+         aria-label="交互图：拖动或用方向键调整，读数在图下方">
+      <g class="grid" id="grid"></g>
+      <g class="axes" id="axes"></g>
+      <g id="ticks"></g>
+      <g id="extra"></g>
+      <g id="ph" class="handle"><circle r="16" fill="transparent"/></g>
+    </svg>
+    <div class="out">
+      <span><b style="color:var(--c1)">━</b> v1 = <b id="v1">–</b></span>
+      <span><b style="color:var(--c2)">━</b> v2 = <b id="v2">–</b></span>
+      <span><b style="color:var(--c3)">●</b> vr = <b id="vr">–</b></span>
+    </div>
+    <div class="res" id="vi">–</div>
+    <div class="ctrl" id="ctrl">
+      <button id="play" aria-pressed="false">自动演示</button>
+      <button id="reset">重置</button>
+    </div>
+  </div>
+
+  <div class="proof">
+    <h2>常见误解</h2>
+    <div class="eq">以为矩形永远在曲线下方（右端点和可能在上方）</div>
+  </div>
+</div>
+
+<script>
+(function(){
+  /* ─── 骨架：这段到「内核区」之前一律不许改 ─── */
+  const W = 320, H = 250;
+  let S = 34, SY = 34, OX = 70, OY = 125;
+  const px = x => OX + S * x, py = y => OY - SY * y;
+  const $ = id => document.getElementById(id);
+  const fig = $('fig');
+
+  const st = { t: 0.8, range: [-3, 3] };
+  let ANGLE_C = { x: 0, y: 0 };        // 极角拖动的中心，内核可改
+  let drag = false, playing = false, raf = 0, last = 0;
+  const SL = [];                       // 滑块登记表，selftest / reset 用
+
+  const nf = (v, d) => {
+    const n = d === undefined ? 3 : d;
+    if (!Number.isFinite(v)) return '—';
+    return (Math.abs(v) < 0.5 * Math.pow(10, -n) ? 0 : v).toFixed(n);
+  };
+  const seg = (id, x1, y1, x2, y2) => {
+    const e = $(id); if (!e) return;
+    e.setAttribute('x1', px(x1)); e.setAttribute('y1', py(y1));
+    e.setAttribute('x2', px(x2)); e.setAttribute('y2', py(y2));
+  };
+  const toMath = e => {
+    const m = fig.getScreenCTM(); if (!m) return { x: 0, y: 0 };
+    const q = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+    return { x: (q.x - OX) / S, y: (OY - q.y) / SY };
+  };
+  const nice = raw => {
+    const p = Math.pow(10, Math.floor(Math.log10(raw))), n = raw / p;
+    return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p;
+  };
+
+  function paintFrame(){
+    const xL = (6 - OX) / S, xR = (W - 6 - OX) / S;
+    const yB = (OY - (H - 6)) / SY, yT = (OY - 6) / SY;
+    const dx = nice(Math.max((xR - xL) / 8, 1e-6));
+    const dy = nice(Math.max((yT - yB) / 6, 1e-6));
+    const g = [], tk = [], axisY = py(0), axisX = px(0);
+    for (let x = Math.ceil(xL / dx) * dx; x <= xR + 1e-9; x += dx){
+      g.push(`<line x1="${px(x)}" y1="6" x2="${px(x)}" y2="${H - 6}"/>`);
+      if (Math.abs(x) > 1e-9 && axisY > 14 && axisY < H - 4)
+        tk.push(`<text class="tick" x="${px(x)}" y="${axisY + 12}" text-anchor="middle">${+x.toFixed(2)}</text>`);
+    }
+    for (let y = Math.ceil(yB / dy) * dy; y <= yT + 1e-9; y += dy){
+      if (Math.abs(y) < 1e-9) continue;
+      g.push(`<line x1="6" y1="${py(y)}" x2="${W - 6}" y2="${py(y)}"/>`);
+      if (axisX > 20 && axisX < W - 4)
+        tk.push(`<text class="tick" x="${axisX - 7}" y="${py(y) + 3.4}" text-anchor="end">${+y.toFixed(2)}</text>`);
+    }
+    $('grid').innerHTML = g.join('');
+    $('ticks').innerHTML = tk.join('');
+    const ax = [];
+    if (axisY > 4 && axisY < H - 4) ax.push(`<line x1="6" y1="${axisY}" x2="${W - 6}" y2="${axisY}"/>`);
+    if (axisX > 4 && axisX < W - 4) ax.push(`<line x1="${axisX}" y1="6" x2="${axisX}" y2="${H - 6}"/>`);
+    $('axes').innerHTML = ax.join('');
+  }
+  function setView(s, sy, ox, oy){
+    S = s; SY = (sy === undefined || sy === null) ? s : sy;
+    OX = ox; OY = oy; paintFrame();
+  }
+
+  function mkSlider(label, min, max, step, val, fn){
+    // 浏览器会把拇指吸附到最近格点；这里让「拇指 / 标签 / 内核变量」三处用同一个 v0
+    const sp = +step > 0 ? +step : 0;
+    const v0 = +(sp > 0
+      ? Math.max(+min, Math.min(+max, +min + Math.round((val - min) / sp) * sp))
+      : +val).toFixed(6);
+    const lab = document.createElement('label');
+    lab.className = 'sl';
+    lab.innerHTML = `${label}<input type="range" name="${label}" min="${min}" max="${max}"
+                     step="${step}" value="${v0}"><b>${v0}</b>`;
+    $('ctrl').appendChild(lab);
+    const inp = lab.querySelector('input'), out = lab.querySelector('b');
+    SL.push({ inp, out, init: v0, fn });
+    inp.addEventListener('input', () => {
+      const raw = +inp.value;
+      const fix = fn(raw);                 // 内核可返回修正值（如把 a=0 夹到 0.05）
+      out.textContent = inp.value;
+      if (typeof fix === 'number' && fix !== raw){   // 修正值回写，避免"标签 0 / 模型 0.05"
+        inp.value = String(+fix.toFixed(6));
+        out.textContent = inp.value;
+      }
+    });
+  }
+  const hideGrid = () => ['grid', 'axes', 'ticks'].forEach(id => {
+    const e = $(id); if (e) e.style.display = 'none';
+  });
+
+  function curvePath(f, x0, x1, n){
+    n = n || 240;
+    let d = '', pen = false;
+    for (let i = 0; i <= n; i++){
+      const x = x0 + (x1 - x0) * i / n, y = f(x);
+      if (!Number.isFinite(y) || Math.abs(y) > 1e5){ pen = false; continue; }
+      d += (pen ? 'L' : 'M') + px(x).toFixed(2) + ' ' + py(y).toFixed(2);
+      pen = true;
+    }
+    return d;
+  }
+
+  function angleAt(e){
+    if (!fig.getScreenCTM()) return st.t;
+    const p = toMath(e);
+    return Math.atan2(p.y - ANGLE_C.y, p.x - ANGLE_C.x);   // 数学坐标里算，S≠SY 也不歪
+  }
+
+  fig.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;   // 右键/中键不拖
+    pause(); drag = true;
+    try { fig.setPointerCapture(e.pointerId); } catch (err) {}   // 旧 Safari 会抛错，否则 drag 卡死
+    fig.classList.add('dragging'); fig.focus({ preventScroll: true });
+    if (typeof onPointer === 'function') onPointer(e); else st.t = angleAt(e);
+    render(); e.preventDefault();
+  });
+  fig.addEventListener('pointermove', e => {
+    if (!drag) return;
+    if (typeof onPointer === 'function') onPointer(e); else st.t = angleAt(e);
+    render();
+  });
+  ['pointerup', 'pointercancel'].forEach(t => fig.addEventListener(t, () => {
+    drag = false; fig.classList.remove('dragging');
+  }));
+  fig.addEventListener('keydown', e => {
+    const base = st.kb || 0.04;                 // 整数索引的卡在 init0 里写 st.kb = 1
+    const step = e.shiftKey ? base / 4 : base;
+    // →/↑ 增加，←/↓ 减少：t 是横坐标或项号时，方向键才符合直觉
+    if (e.key === 'ArrowRight' || e.key === 'ArrowUp'){ st.t += step; render(); e.preventDefault(); }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowDown'){ st.t -= step; render(); e.preventDefault(); }
+  });
+
+  function frame(ts){
+    if (!playing) return;
+    const dt = last ? Math.min((ts - last) / 1000, 0.05) : 0;
+    last = ts;
+    const lo = st.range ? st.range[0] : -Math.PI, hi = st.range ? st.range[1] : Math.PI;
+    const span = hi - lo;
+    if (span > 1e-9)                    // 负余数会跳到区间外，先归一化再取模
+      st.t = lo + (((st.t - lo + dt * 0.8) % span) + span) % span;
+    if (typeof onTick === 'function') onTick(dt);
+    render(); raf = requestAnimationFrame(frame);
+  }
+  function play(){
+    if (playing || !st.range) return;
+    // 手动点"自动演示"是用户显式动作，reduced-motion 只约束"自启"，不拦手动
+    playing = true; last = 0;
+    $('play').textContent = '暂停'; $('play').setAttribute('aria-pressed', 'true');
+    raf = requestAnimationFrame(frame);
+  }
+  function pause(){
+    if (!playing) return;
+    playing = false; cancelAnimationFrame(raf);
+    $('play').textContent = '自动演示'; $('play').setAttribute('aria-pressed', 'false');
+  }
+  function resetAll(){
+    pause();
+    SL.forEach(s => { s.inp.value = String(s.init); s.out.textContent = String(s.init); });
+    init0();
+    SL.forEach(s => s.fn(s.init));
+    if ($('play')) $('play').style.display = st.range ? '' : 'none';
+    render();
+  }
+  $('play').addEventListener('click', () => playing ? pause() : play());
+  $('reset').addEventListener('click', resetAll);
+
+  /* ─── 自检：?selftest=1 ─── */
+  function selftest(){
+    const t0 = st.t;
+    const FAIL = [], WARN = [];
+    const probe = tag => ['v1','v2','vr','vi'].forEach(id => {
+      const e = $(id); if (!e) return;
+      const v = e.textContent || '';
+      if (/NaN|undefined|Infinity|–/.test(v)) FAIL.push(`${tag} #${id}=${v}`);   // – 是占位符没被覆盖
+      else if (/—/.test(v))                   WARN.push(`${tag} #${id}=${v}`);   // — 是合法退化读数
+    });
+    const sweepT = tag => {
+      if (!st.range) { render(); probe(tag); return; }
+      const lo = st.range[0], hi = st.range[1];
+      for (let j = 0; j <= 12; j++){
+        st.t = lo + (hi - lo) * j / 12; render(); probe(`${tag} t=${j}`);
+      }
+      st.t = t0;
+    };
+    SL.forEach(s => {
+      const lo = +s.inp.min, hi = +s.inp.max, sp = +s.inp.step || 0;
+      for (let i = 0; i <= 4; i++){
+        let v = lo + (hi - lo) * i / 4;
+        if (sp > 0)                      // 按步长吸附，别把 step=1 的滑块扫成 2.25
+          v = Math.min(hi, lo + Math.round((v - lo) / sp) * sp);
+        s.inp.value = String(v); s.out.textContent = String(v); s.fn(v);
+        sweepT(`${s.inp.name}=${v}`);
+      }
+    });
+    resetAll();                                  // 走一遍真正的复位路径
+    const drift = ['v1','v2','vr','vi'].filter((id, i) => {
+      const e = $(id); return (e ? e.textContent : '') !== BOOT[i];
+    });
+    if (drift.length) FAIL.push('reset 漂移: ' + drift.join(','));
+    const pre = document.createElement('pre');
+    pre.id = 'selftest';
+    pre.textContent = (FAIL.length ? 'FAIL\n' + FAIL.slice(0, 8).join('\n') + '\n' : 'PASS\n') +
+                      (WARN.length ? `WARN ${WARN.length} 处退化读数\n` + WARN.slice(0, 4).join('\n') : '');
+    pre.style.cssText = 'position:fixed;bottom:0;left:0;z-index:9;background:var(--card,#fff);' +
+                        'color:var(--fg,#000);border:1px solid var(--line,#ddd);' +
+                        'font-size:11px;padding:4px;pointer-events:none';
+    document.body.appendChild(pre);
+  }
+
+  /* kernel */
+const fq = x => x * x, L = 0, R = 2, EX = 8 / 3;
+let n = 8;
+function init0(){ st.range = null; }
+function render(){
+  const hh = (R - L) / n; let S = 0, bars = '';
+  for (let i = 0; i < n; i++){
+    const x = L + i * hh, y = fq(x + hh); S += y * hh;
+    bars += `<rect x="${px(x)}" y="${py(y)}" width="${px(x + hh) - px(x)}" height="${py(0) - py(y)}"
+              fill="var(--c1)" opacity=".16" stroke="var(--c1)" stroke-width=".7"/>`;
+  }
+  $('extra').innerHTML = bars + `<path class="locus" d="${curvePath(fq, L, R, 200)}"/>`;
+  $('v1').textContent = nf(S, 4);
+  $('v2').textContent = nf(EX, 4);
+  $('vr').textContent = nf(S / EX * 100, 2) + '%';
+  $('vi').textContent = `Sₙ − 8/3 = ${nf(S - EX, 4)}（n = ${n}，误差 O(1/n)）`;
+}
+mkSlider('n', 1, 60, 1, 8, v => { n = v; render(); });
+/* ═══════════ 内核区结束 ═══════════ */
+
+  setView(100, 50, 70, 225);
+  init0();
+  if (!st.range && $('play')) $('play').style.display = 'none';
+  render();
+  const BOOT = ['v1','v2','vr','vi'].map(id => { const e = $(id); return e ? e.textContent : ''; });
+  if (new URLSearchParams(location.search).get('selftest')) selftest();
+})();
+</script>
+</body>
+</html>
