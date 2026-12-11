@@ -1,0 +1,61 @@
+name: 报告"图画错了"
+description: 自检只查读数，图错了它抓不到。用这个模板，附截图最快。
+title: "[demo] C__ 描述了什么问题"
+labels: ["bug", "demo"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        自检（`?selftest=1`）只能发现 NaN / Infinity / reset 漂移，**发现不了"图画错、画漏、画反"**。
+        所以截图比文字重要——有图基本可以直接定位。
+  - type: input
+    id: demo
+    attributes:
+      label: 哪个 demo
+      description: 文件名或 ID，例如 C14.html / E2
+      placeholder: C14.html
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 你期望看到什么
+      description: 用数学语言说，例如"垂足应落在直线 y=kx−1 上，垂线与直线成直角"
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际看到什么
+      description: 越具体越好，例如"垂足在 (2,0)，但直线在 x=2 处 y=0.8，垂线悬空"
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: 复现步骤
+      description: 打开后拖到哪里、滑块调到多少
+      placeholder: |
+        1. 打开 C14.html
+        2. 把 e 拖到 1.00
+        3. 三个读数变成 —
+    validations:
+      required: true
+  - type: textarea
+    id: shot
+    attributes:
+      label: 截图
+      description: 直接粘贴图片；深色模式问题请附深色截图
+  - type: input
+    id: env
+    attributes:
+      label: 环境
+      description: 浏览器 + 系统 + 屏幕宽度（320px 问题请注明）
+      placeholder: Chrome 131 / macOS 15 / 1440px
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 提交前确认
+      options:
+        - label: 我已确认 `?selftest=1` 显示的是 PASS（这说明是"图错但读数对"，正是本模板要收的）
+        - label: 我附了截图
