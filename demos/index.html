@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>高中数学可视化 · 36 个可拖可转的演示</title>
+<style>
+:root{
+  --bg:#f6f7f9; --card:#fff; --fg:#111827; --dim:#6b7280; --line:#e5e7eb;
+  --c1:#2563eb; --c2:#e11d48; --tag:#eff6ff;
+}
+@media (prefers-color-scheme:dark){
+  :root{ --bg:#0b0f17; --card:#131a26; --fg:#e5e7eb; --dim:#94a3b8; --line:#243044;
+         --c1:#60a5fa; --c2:#fb7185; --tag:#1b2637; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);
+  font:15px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+header{max-width:1180px;margin:0 auto;padding:44px 20px 8px}
+h1{margin:0 0 8px;font-size:clamp(22px,4vw,32px);letter-spacing:.01em}
+.lede{margin:0 0 10px;color:var(--dim);max-width:62ch}
+.meta{margin:0;font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums}
+nav{max-width:1180px;margin:18px auto 0;padding:0 20px;display:flex;gap:8px;flex-wrap:wrap}
+nav button{border:1px solid var(--line);background:var(--card);color:var(--fg);
+  padding:6px 12px;border-radius:999px;font-size:13px;cursor:pointer}
+nav button[aria-pressed="true"]{background:var(--c1);border-color:var(--c1);color:#fff}
+main{max-width:1180px;margin:0 auto;padding:18px 20px 64px;
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:12px}
+.card{display:block;text-align:left;width:100%;background:var(--card);border:1px solid var(--line);
+  border-radius:12px;padding:14px 16px 15px;cursor:pointer;color:inherit;font:inherit;
+  transition:transform .12s,border-color .12s}
+.card:hover{transform:translateY(-2px);border-color:var(--c1)}
+.card:focus-visible{outline:2px solid var(--c1);outline-offset:2px}
+.row{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.id{font:600 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--c1);
+  background:var(--tag);padding:4px 6px;border-radius:5px;letter-spacing:.04em}
+.g{font-size:11px;color:var(--dim)}
+.en{margin-left:auto;font:600 10px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--c2);
+  border:1px solid var(--c2);padding:3px 5px;border-radius:4px;letter-spacing:.06em}
+.t{font-weight:600;font-size:14px;margin:0 0 4px;color:var(--fg)}
+.s{font-size:12.5px;color:var(--dim);margin:0;display:-webkit-box;-webkit-line-clamp:3;
+  -webkit-box-orient:vertical;overflow:hidden}
+#viewer{position:fixed;inset:0;background:rgba(8,12,20,.72);display:none;
+  flex-direction:column;padding:16px;backdrop-filter:blur(2px);z-index:9}
+#viewer[open]{display:flex}
+.bar{display:flex;align-items:center;gap:10px;margin:0 auto 8px;width:min(980px,100%);
+  color:#fff;font-size:13px}
+.bar b{font-weight:600}
+.bar .sp{flex:1}
+.bar a,.bar button{color:#fff;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);
+  border-radius:7px;padding:5px 10px;font:inherit;font-size:12px;cursor:pointer;text-decoration:none}
+#frame{flex:1;width:min(980px,100%);margin:0 auto;border:0;border-radius:12px;background:#fff}
+@media (max-width:420px){ header{padding-top:28px} .bar{font-size:12px} }
+</style>
+<header>
+  <h1>高中数学可视化</h1>
+  <p class="lede">拖动、旋转、调滑块——屏幕上有一行数字当场告诉你：你以为会变的那个量，其实没变。</p>
+  <p class="meta">36 个演示 · 每个一个 HTML · 零依赖 · 断网可跑 · 3 个带英文版</p>
+</header>
+<nav id="filters" aria-label="分类筛选"></nav>
+<main id="grid"></main>
+<div id="viewer" role="dialog" aria-modal="true" aria-label="演示预览">
+  <div class="bar"><b id="vtitle"></b><span class="sp"></span>
+    <a id="vopen" href="#" target="_blank" rel="noopener">新窗口打开</a>
+    <button id="vclose" type="button">关闭</button></div>
+  <iframe id="frame" title="演示"></iframe>
+</div>
+<script>
+const DATA = [{"id":"C01","file":"C01.html","g":"函数","t":"一元二次函数与不等式","s":"抛物线与 x 轴的交点一动，绿色解集区间跟着翻转；Δ 的符号决定有没有交点","en":false},{"id":"C02","file":"C02.html","g":"函数","t":"指数函数与对数函数","s":"两条曲线关于 y=x 互反；a 跨过 1，两者同时由减变增","en":false},{"id":"C03","file":"C03.html","g":"函数","t":"函数零点与二分法","s":"区间每折一次宽度减半，中点无限逼近 √2","en":false},{"id":"C04","file":"C04.html","g":"函数","t":"函数图象变换（含 |x| 与 |f|）","s":"g(x)=c·f(|x|−m) 关于 y 轴对称——右半支被镜像复制到左边，原左半支被顶掉","en":false},{"id":"C05","file":"C05.html","g":"函数","t":"基本不等式","s":"半圆上的高 √(ab) 永远不超过半径 1，等号只在 a=b 时成立","en":false},{"id":"C06","file":"C06.html","g":"函数","t":"集合：Venn 图","s":"交集每多一个，并集就少一个——容斥公式 |A∪B|=|A|+|B|−|A∩B| 当场成立","en":false},{"id":"C07","file":"C07.html","g":"三角","t":"三角函数定义（单位圆）","s":"半径恒为 1，sin 与 cos 是两条直角边；tan 是 x=1 处的切线长","en":false},{"id":"C08","file":"C08.html","g":"三角","t":"y=A·sin(ωx+φ) 的图象","s":"A 拉振幅、ω 压周期、φ 只是左右平移，三者互不干扰","en":false},{"id":"C09","file":"C09.html","g":"三角","t":"解三角形（拖顶点验余弦/正弦定理）","s":"三条边、三个角都在变，但 c²−(a²+b²−2ab·cosC) 恒为 0","en":false},{"id":"C10","file":"C10.html","g":"三角","t":"辅助角公式","s":"a·sinx + b·cosx 的振幅是 √(a²+b²)，比你以为的 a+b 小一截","en":false},{"id":"C11","file":"C11.html","g":"解几·向量","t":"平面向量：数量积与投影","s":"投影点在 v 上滑动，但 \"u−proj\" 永远垂直于 v","en":false},{"id":"C12","file":"C12.html","g":"解几·向量","t":"复数乘法 = 旋转 + 伸缩","s":"z 乘上 w，长度变成 |z|·|w|，辐角加上 arg w——两件事同时发生","en":false},{"id":"C13","file":"C13.html","g":"解几·向量","t":"直线与圆的位置关系","s":"d 与 r 的大小关系一变，交点从 2 个变成 1 个再变成 0 个","en":false},{"id":"C14","file":"C14.html","g":"解几·向量","t":"Conic sections unified (PF ÷ d = e)","s":"Slide e from 0.2 to 1.8: ellipse → parabola → hyperbola, yet PF ÷ d stays equal to e","en":true},{"id":"C15","file":"C15.html","g":"解几·向量","t":"椭圆 / 双曲线两焦点定义","s":"拖 P，r₁ 与 r₂ 各自都在变，但 r₁+r₂（双曲线为 |r₁−r₂|）纹丝不动","en":false},{"id":"C16","file":"C16.html","g":"解几·向量","t":"抛物线定义与焦点弦","s":"PF 与\"到准线的距离\"两条线段同步伸缩，比值恒为 1","en":false},{"id":"C17","file":"C17.html","g":"数列·导数","t":"等比数列的项与和","s":"q 稍大于 1，前 n 项和就爆得比项快得多","en":false},{"id":"C18","file":"C18.html","g":"数列·导数","t":"等差数列（中项与倒序相加）","s":"每一项都落在一条直线上；中项恒等于左右两项的平均；S₈ = 8 × 首末平均","en":false},{"id":"C19","file":"C19.html","g":"数列·导数","t":"导数：切线扫过曲线","s":"切点一动，斜率随之变；f′(a)=0 处恰好是极值","en":false},{"id":"C20","file":"C20.html","g":"数列·导数","t":"定积分：黎曼和逼近","s":"n 越大，一排矩形越贴曲边梯形；Sₙ 单调逼近 8/3","en":false},{"id":"C21","file":"C21.html","g":"数列·导数","t":"f 与 f′ 双图联动","s":"上方 f 的切线斜率 = 下方 f′ 的纵坐标；f′=0 处 f 取极值","en":false},{"id":"C22","file":"C22.html","g":"概率","t":"古典概型：两枚骰子","s":"有利格数 ÷ 总格数就是概率，目标值和为 7 时格数最多","en":false},{"id":"C23","file":"C23.html","g":"概率","t":"频率分布直方图","s":"柱越高面积越大，但所有矩形面积之和恒为 1（纵轴是频率/组距）","en":false},{"id":"C24","file":"C24.html","g":"概率","t":"Binomial distribution","s":"As n grows the distribution widens and symmetrizes; bar height IS probability — they always sum to 1, centred at n/2","en":true},{"id":"C25","file":"C25.html","g":"概率","t":"正态分布与 3σ","s":"σ 变宽峰变矮，但曲线下面积恒为 1；±σ 的阴影区永远占 68.27%（读数行同时给 ±3σ 的 99.73%）","en":false},{"id":"C26","file":"C26.html","g":"概率","t":"期望 = 加权重心","s":"拖动某一项的概率，支点跟着移；支点永远落在 Σxᵢpᵢ 处","en":false},{"id":"C27","file":"C27.html","g":"概率","t":"条件概率（样本空间收缩）","s":"P(A|B) 的分母从 36 缩成 6——命中 B 的那一行被点亮，其余淡出","en":false},{"id":"C28","file":"C28.html","g":"概率","t":"全概率与贝叶斯","s":"两块阴影面积之和 = P(B)；把面积按宽度重分配就得到后验 P(A|B)","en":false},{"id":"C29","file":"C29.html","g":"统计·计数","t":"散点图与最小二乘","s":"随手猜的斜率总有残差；只有最小二乘那条线让残差平方和取到最小","en":false},{"id":"C30","file":"C30.html","g":"统计·计数","t":"独立性检验 χ²","s":"观测频数与\"独立时应有的\"期望频数差多少，χ² 就涨多少","en":false},{"id":"C31","file":"C31.html","g":"统计·计数","t":"杨辉三角与二项式系数","s":"每行之和是 2ⁿ；每个数等于肩上两数之和；每行单峰且左右对称","en":false},{"id":"D1","file":"D1.html","g":"立体","t":"立体几何：拖一下，把看不见的棱想清楚","s":"横向拖动改方位角，纵向拖动改仰角；点\"换一个几何体\"切换。","en":false},{"id":"E1","file":"E1.html","g":"立体","t":"三视图：长对正、高平齐、宽相等","s":"拖 h 滑块，三个投影同步变，虚线仍对齐。","en":false},{"id":"E2","file":"E2.html","g":"立体","t":"Plane cutting a cube: cross-section vertices","s":"Drag d: the cross-section goes triangle → hexagon → triangle. Drag the figure to rotate.","en":true},{"id":"E3","file":"E3.html","g":"立体","t":"体对角线夹角：恒为 arccos(1/3) ≈ 70.53°","s":"拖动旋转，两条体对角线在体心相交，夹角不变。","en":false},{"id":"E4","file":"E4.html","g":"立体","t":"外接球：R² = r² + (h/2)²","s":"拖动旋转，球面始终贴住全部顶点。","en":false}];
+const GROUPS = ["函数", "三角", "解几·向量", "数列·导数", "概率", "统计·计数", "立体"];
+const grid = document.getElementById('grid');
+const filters = document.getElementById('filters');
+const viewer = document.getElementById('viewer');
+const frame = document.getElementById('frame');
+const vtitle = document.getElementById('vtitle');
+const vopen = document.getElementById('vopen');
+let cur = '全部';
+
+function draw(){
+  grid.innerHTML = DATA.filter(d => cur === '全部' || d.g === cur).map(d =>
+    `<button class="card" type="button" data-f="${d.file}" data-t="${d.id} · ${d.t.replace(/"/g,'&quot;')}">
+      <div class="row"><span class="id">${d.id}</span><span class="g">${d.g}</span>${d.en?'<span class="en">EN</span>':''}</div>
+      <p class="t">${d.t}</p><p class="s">${d.s}</p></button>`).join('');
+}
+function chips(){
+  filters.innerHTML = ['全部'].concat(GROUPS).map(g =>
+    `<button type="button" aria-pressed="${g===cur}" data-g="${g}">${g}</button>`).join('');
+}
+filters.addEventListener('click', e => {
+  const b = e.target.closest('button[data-g]'); if(!b) return;
+  cur = b.dataset.g; chips(); draw();
+});
+grid.addEventListener('click', e => {
+  const c = e.target.closest('.card'); if(!c) return;
+  frame.src = c.dataset.f; vopen.href = c.dataset.f;
+  vtitle.textContent = c.dataset.t; viewer.setAttribute('open',''); frame.focus();
+  document.body.style.overflow = 'hidden';
+});
+function close(){ viewer.removeAttribute('open'); frame.src = 'about:blank'; document.body.style.overflow = ''; }
+document.getElementById('vclose').addEventListener('click', close);
+viewer.addEventListener('click', e => { if(e.target === viewer) close(); });
+addEventListener('keydown', e => { if(e.key === 'Escape' && viewer.hasAttribute('open')) close(); });
+chips(); draw();
+</script>
+</html>

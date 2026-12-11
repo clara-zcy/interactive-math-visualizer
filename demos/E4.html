@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>E4 外接球：R² = r² + (h/2)²</title>
+<style>
+  :root{--bg:#f6f8fb;--card:#fff;--fg:#1a2130;--muted:#68748a;--line:#e2e8f2;
+        --c1:#2563eb;--c2:#e11d48;--c3:#0e9f6e;--tint:#f1f5fb}
+  @media (prefers-color-scheme:dark){
+    :root{--bg:#0d1220;--card:#151c2b;--fg:#e7edf8;--muted:#8b98ae;--line:#26303f;
+          --c1:#7aa7ff;--c2:#ff8095;--c3:#3ddc97;--tint:#1a2333}
+  }
+  *{box-sizing:border-box}
+  body{margin:0;padding:22px 14px 40px;background:var(--bg);color:var(--fg);
+       font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+       -webkit-text-size-adjust:100%}
+  .wrap{max-width:640px;margin:0 auto}
+  h1{font-size:18px;margin:0 0 6px}
+  .sub{margin:0 0 12px;color:var(--muted);font-size:13px;line-height:1.6}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 8px 4px}
+  svg{width:100%;height:auto;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+  svg:focus{outline:none}
+  svg:focus-visible{outline:2px solid var(--c1);outline-offset:2px}
+  .lbl{fill:var(--fg);font-size:11.5px;paint-order:stroke;stroke:var(--card);stroke-width:3px}
+  .out{display:flex;flex-wrap:wrap;gap:4px 20px;justify-content:center;margin-top:8px;
+       font-size:13px;font-variant-numeric:tabular-nums}
+  .res{margin-top:5px;text-align:center;font-size:11.5px;color:var(--muted);
+       font-variant-numeric:tabular-nums}
+  .ctrl{display:flex;gap:8px;justify-content:center;margin-top:9px;flex-wrap:wrap;align-items:center}
+  button{font:inherit;font-size:12.5px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);
+         background:var(--card);color:var(--fg);cursor:pointer}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>E4 外接球：R² = r² + (h/2)²</h1>
+  <p class="sub">拖动旋转，球面始终贴住全部顶点。</p>
+
+  <div class="card">
+    <svg id="fig" viewBox="0 0 320 290" tabindex="0" role="img"
+         aria-label="可旋转的三维立体，拖动可改变观察角度">
+      <g id="solid"></g>
+      <g id="labels"></g>
+    </svg>
+    <div class="out">
+      <span>R <b id="v1">–</b></span>
+      <span>r <b id="v2">–</b></span>
+      <span>残差 <b id="vr">–</b></span>
+    </div>
+    <div class="res" id="vi"></div>
+    <div class="ctrl" id="ctrl">
+      <button id="next">换一个几何体</button>
+      <button id="reset">重置视角</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const fig = $('fig');
+  const CX = 160, CY = 150;
+  let k = 52, az = 0.6, el = 0.42;
+  let drag = false, lx = 0, ly = 0;
+
+  const nf = (v, d) => !Number.isFinite(v) ? '—'
+    : (Math.abs(v) < 0.5 * Math.pow(10, -(d === undefined ? 3 : d)) ? 0 : v).toFixed(d === undefined ? 3 : d);
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const cross = (a, b) => [a[1]*b[2] - a[2]*b[1], a[2]*b[0] - a[0]*b[2], a[0]*b[1] - a[1]*b[0]];
+  const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
+  const len = a => Math.hypot(a[0], a[1], a[2]);
+
+  /* ─── 几何体 ─── */
+  function prism(n, r, h){
+    const V = [];
+    for (let s = 0; s < 2; s++)
+      for (let i = 0; i < n; i++){
+        const th = -Math.PI / 2 + 2 * Math.PI * i / n;
+        V.push([r * Math.cos(th), r * Math.sin(th), s ? h / 2 : -h / 2]);
+      }
+    const F = [Array.from({length: n}, (_, i) => i).reverse(),
+               Array.from({length: n}, (_, i) => n + i)];
+    for (let i = 0; i < n; i++) F.push([i, (i + 1) % n, n + (i + 1) % n, n + i]);
+    return { V, F };
+  }
+  function pyramid(n, r, h){
+    const V = [];
+    for (let i = 0; i < n; i++){
+      const th = -Math.PI / 2 + 2 * Math.PI * i / n;
+      V.push([r * Math.cos(th), r * Math.sin(th), -h / 2]);
+    }
+    V.push([0, 0, h / 2]);
+    const F = [Array.from({length: n}, (_, i) => i).reverse()];
+    for (let i = 0; i < n; i++) F.push([i, (i + 1) % n, n]);
+    return { V, F };
+  }
+  const tetra = () => {
+    const s = 1.15;
+    return { V: [[s,s,s],[s,-s,-s],[-s,s,-s],[-s,-s,s]],
+             F: [[0,1,2],[0,3,1],[0,2,3],[1,3,2]] };
+  };
+  const tag = n => {
+    const a = [], b = [];
+    for (let i = 0; i < n; i++){ a.push(String.fromCharCode(65 + i)); b.push(String.fromCharCode(65 + i) + '₁'); }
+    return a.concat(b);
+  };
+
+
+const ballSets = [
+  { name: '正方体', ...prism(4, Math.SQRT2, 2), L: [], R: Math.sqrt(3), r: Math.SQRT2, hh: 2 },
+  { name: '正三棱柱', ...prism(3, 1.3, 2), L: [], R: Math.sqrt(1.3 * 1.3 + 1), r: 1.3, hh: 2 },
+  { name: '正六棱柱', ...prism(6, 1, 2), L: [], R: Math.SQRT2, r: 1, hh: 2 }
+];
+const presets = ballSets;
+let idx = 0, cur = presets[0];
+
+
+
+  /* ─── 投影与映射 ─── */
+  function rot(p){
+    const ca = Math.cos(az), sa = Math.sin(az), ce = Math.cos(el), se = Math.sin(el);
+    const x1 = p[0] * ca - p[1] * sa;
+    const y1 = p[0] * sa + p[1] * ca;
+    return [x1, y1 * se + p[2] * ce, y1 * ce - p[2] * se];   // 屏幕x, 屏幕y, 深度
+  }
+  const sx = r => CX + k * r[0];
+  const sy = r => CY - k * r[1];
+
+  /* ─── 滑块工厂（3D 变体要用，勿删） ─── */
+  function mkSlider(label, min, max, step, val, fn){
+    const lab = document.createElement('label');
+    lab.style.cssText = 'display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted)';
+    lab.innerHTML = `${label}<input type="range" name="${label}" min="${min}" max="${max}"
+      step="${step}" value="${val}"><b style="color:var(--fg);min-width:38px;text-align:right;
+      font-variant-numeric:tabular-nums">${val}</b>`;
+    $('ctrl').appendChild(lab);
+    const inp = lab.querySelector('input'), out = lab.querySelector('b');
+    inp.addEventListener('input', () => { out.textContent = inp.value; fn(+inp.value); });
+  }
+
+  function metrics(V, F){
+    let vol = 0, area = 0;
+    for (const f of F){
+      for (let i = 1; i < f.length - 1; i++){
+        const a = V[f[0]], b = V[f[i]], c = V[f[i + 1]];
+        vol += dot(a, cross(b, c)) / 6;
+        area += len(cross(sub(b, a), sub(c, a))) / 2;
+      }
+    }
+    return { vol: Math.abs(vol), area };
+  }
+
+function sphereWire(R, c){
+  let s = '';
+  for (let m = 0; m < 12; m++){
+    const phi = m * Math.PI / 12;
+    let d = '';
+    for (let i = 0; i <= 48; i++){
+      const th = i / 48 * 2 * Math.PI;
+      const q = rot([c[0] + R * Math.sin(th) * Math.cos(phi),
+                     c[1] + R * Math.sin(th) * Math.sin(phi),
+                     c[2] + R * Math.cos(th)]);
+      d += (i ? 'L' : 'M') + sx(q).toFixed(1) + ' ' + sy(q).toFixed(1);
+    }
+    s += `<path d="${d}" fill="none" stroke="var(--c3)" stroke-width=".7" opacity=".28"/>`;
+  }
+  return s;
+}
+
+function render(){
+  const R = cur.V.map(rot);
+  const order = cur.F.map(f => ({ f, d: f.reduce((s, i) => s + R[i][2], 0) / f.length }))
+    .sort((p, q) => q.d - p.d);
+  let s = '';
+  for (const o of order){
+    const pts = o.f.map(i => `${sx(R[i]).toFixed(1)},${sy(R[i]).toFixed(1)}`).join(' ');
+    const a = R[o.f[0]], b = R[o.f[1]], c = R[o.f[2]];
+    const n = cross(sub(b, a), sub(c, a)), nl = len(n) || 1;
+    const sh = Math.abs(dot([n[0] / nl, n[1] / nl, n[2] / nl], [-0.30, 0.55, 0.78]));
+    s += `<polygon points="${pts}" fill="var(--c1)" fill-opacity="${(0.05 + 0.16 * sh).toFixed(3)}"
+           stroke="var(--c1)" stroke-width="1.35" stroke-linejoin="round"/>`;
+  }
+  s += sphereWire(cur.R, [0, 0, 0]);
+  $('solid').innerHTML = s;
+  $('labels').innerHTML = '';
+  $('v1').textContent = nf(cur.R, 4);
+  $('v2').textContent = nf(cur.r, 4);
+  $('vr').textContent = nf(cur.R * cur.R - cur.r * cur.r - Math.pow(cur.hh / 2, 2), 9);
+  const Rf = Math.sqrt(cur.r * cur.r + Math.pow(cur.hh / 2, 2));
+  $('vi').textContent = `${cur.name}　实测 R = ${nf(cur.R, 4)}，公式 √(r²+(h/2)²) = ${nf(Rf, 4)}，差 ${nf(cur.R - Rf, 9)}`;
+  }
+
+  fig.addEventListener('pointerdown', e => {
+    drag = true; lx = e.clientX; ly = e.clientY;
+    try { fig.setPointerCapture(e.pointerId); } catch (err) {}   // 旧 Safari 会抛错
+    fig.focus({ preventScroll: true });
+    e.preventDefault();
+  });
+  fig.addEventListener('pointermove', e => {
+    if (!drag) return;
+    az += (e.clientX - lx) * 0.011;
+    el = Math.max(-1.4, Math.min(1.4, el + (e.clientY - ly) * 0.011));
+    lx = e.clientX; ly = e.clientY; render();
+  });
+  ['pointerup', 'pointercancel'].forEach(t => fig.addEventListener(t, () => { drag = false; }));
+  fig.addEventListener('keydown', e => {
+    if (e.key === 'ArrowLeft'){ az -= 0.1; render(); e.preventDefault(); }
+    if (e.key === 'ArrowRight'){ az += 0.1; render(); e.preventDefault(); }
+    if (e.key === 'ArrowUp'){ el = Math.min(1.4, el + 0.08); render(); e.preventDefault(); }
+    if (e.key === 'ArrowDown'){ el = Math.max(-1.4, el - 0.08); render(); e.preventDefault(); }
+  });
+
+  $('next').addEventListener('click', () => {
+    idx = (idx + 1) % presets.length; cur = presets[idx];
+    az = 0.6; el = 0.42; render();
+  });
+  $('reset').addEventListener('click', () => { az = 0.6; el = 0.42; render(); });
+
+  // ?selftest=1：绕一圈 + 三个仰角，扫 NaN / 非有限坐标
+  if (new URLSearchParams(location.search).get('selftest')){
+    const az0 = az, el0 = el, bad = [];
+    for (const ee of [-1.4, 0, 1.4]) for (let i = 0; i < 24; i++){
+      az = az0 + i * Math.PI / 12; el = ee; render();
+      ['v1','v2','vr','vi'].forEach(id => {
+        const v = $(id).textContent || '';
+        if (/NaN|undefined|Infinity|–/.test(v)) bad.push(`${id}=${v} @az${i} el${ee}`);
+      });
+      cur.V.map(rot).forEach(r => {
+        if (!Number.isFinite(sx(r)) || !Number.isFinite(sy(r))) bad.push('坐标非有限');
+      });
+    }
+    az = az0; el = el0; render();
+    const pre = document.createElement('pre');
+    pre.id = 'selftest';
+    pre.textContent = bad.length ? 'FAIL\n' + bad.slice(0, 8).join('\n') : 'PASS';
+    pre.style.cssText = 'position:fixed;bottom:0;left:0;background:var(--card,#fff);color:var(--fg,#000);' +
+      'border:1px solid var(--line,#ddd);font-size:11px;padding:4px;z-index:9';
+    document.body.appendChild(pre);
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
