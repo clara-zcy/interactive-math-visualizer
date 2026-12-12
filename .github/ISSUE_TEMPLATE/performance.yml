@@ -1,0 +1,63 @@
+name: 报告"生成太慢 / token 太多"
+description: 耗时、上下文、token 的问题走这里。关键是提供那一次读了几个 reference 文件。
+title: "[perf] C__ 生成耗时 __"
+labels: ["performance"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        本仓库能控制的是**加载协议**（`SKILL.md` §1：先路由、只读命中的文件、生成阶段 ≤3 个 reference，约 900–1000 行）。
+        模型和客户端本身的推理速度不在此范围，但如果你那一次读了超过 3 个文件，那是我要处理的。
+
+        **最有价值的一项是最下面第 5 问**：它决定问题是出在仓库还是出在客户端。
+  - type: input
+    id: target
+    attributes:
+      label: 生成的是什么
+      description: demo ID 或题型，例如 C08 / D1 / "抛物线焦点弦"
+      placeholder: C08.html
+    validations:
+      required: true
+  - type: input
+    id: client
+    attributes:
+      label: 客户端与模型
+      description: 哪个工具、哪个模型、版本（能写多少写多少）
+      placeholder: WorkBuddy / Claude Sonnet 4.5
+    validations:
+      required: true
+  - type: input
+    id: duration
+    attributes:
+      label: 耗时
+      description: 从发指令到拿到成品，大约多久
+      placeholder: 7 分 30 秒
+    validations:
+      required: true
+  - type: input
+    id: tokens
+    attributes:
+      label: token 用量（如客户端有显示）
+      description: 输入 / 输出分别是多少；看不到就填"不可见"
+      placeholder: 输入 62k / 输出 9k
+  - type: textarea
+    id: refs
+    attributes:
+      label: 那一次读了哪几个 reference 文件
+      description: 脚本/日志里能看到的 `references/*.md` 路径，或"不确定"
+      placeholder: |
+        00-routing.md
+        10-2d-core.md
+        11-kernel-func.md
+    validations:
+      required: true
+  - type: textarea
+    id: anomaly
+    attributes:
+      label: 有没有异常输出
+      description: 例如跑偏的角色扮演文字、重复段落、中途放弃、同一段反复重写
+  - type: textarea
+    id: note
+    attributes:
+      label: 其他
+      description: 网络环境、是否开了思考模式、上下文是否接近上限等
