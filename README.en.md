@@ -67,6 +67,8 @@ Each card has 9 fields: `insight / free parameter / sliders / readout slots / re
 The **misconception** field records how students most likely get it wrong — that is the real value here,
 and every demo prints it at the bottom of the page.
 
+The full list of all 36 demos — ID, file, and topic — is in [`demos/README.md`](demos/README.md): one screen, enough to tell whether tomorrow's lesson already has one.
+
 ## Install as a skill
 
 ```bash
@@ -127,6 +129,12 @@ scripts/check_skill.py   structural check (used by CI)
 
 Trade-off: `SKILL.md` is read in full on every task, so **it contains no code**; code is fetched by ID.
 A typical task reads 4–6 files, about 900–1000 lines.
+
+## A trade-off: slower, not fewer lines
+
+Some feedback says generating one demo takes several minutes. It could be compressed; it isn't. The 350–500 lines per page are what the content needs — readout row, residual row, misconception paragraph, each takes its space. Cut to 200 lines and it runs twice as fast, but the readouts are gone, the residual is gone, and what is left is an animation that looks alive and proves nothing.
+
+What can be improved is **how much gets loaded**: at most 3 references per run (~900–1000 lines) rather than all 12 at once. The model's own inference speed is outside what this repo controls.
 
 ## Known limitations
 
