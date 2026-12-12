@@ -1,6 +1,6 @@
 # Interactive Math Visualizer
 
-<p align="center"><img src="docs/shots/C14.png" width="430" alt="Conic sections: drag e from 0.2 to 1.8, PF÷d stays equal to e"></p>
+<p align="center"><img src="docs/shots/C14.gif" width="500" alt="Conic sections: drag e from 0.2 to 1.8, PF÷d stays equal to e"></p>
 
 <p align="center">
   <b>Drag, rotate, move a slider — a line of live numbers tells the student: the quantity you thought would change, didn't.</b><br>
