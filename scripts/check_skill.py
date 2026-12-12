@@ -9,6 +9,7 @@
   4. demo 文件 ↔ demos/README.md 索引 ↔ demos/index.html 的 DATA 三方一致
   5. 所有 HTML 零外链
   6. 无 __MACOSX / .DS_Store / node_modules
+  7. (a) 类同义反复残差（6 位小数的差值）必须在读数里写明「仅作实现自检」（C3）
 """
 import os, re, sys, json
 
@@ -100,6 +101,21 @@ junk = [os.path.relpath(os.path.join(dp, x), ROOT)
         if x in ("__MACOSX", ".DS_Store", "node_modules", "Thumbs.db")]
 if junk: bad(f"垃圾文件：{junk[:5]}")
 else: ok("无垃圾文件")
+
+# 7 C3：(a) 类同义反复残差必须在读数里写明「仅作实现自检」
+if htmls:
+    miss_c3 = []
+    for h in sorted(htmls):
+        t = open(os.path.join(demodir, h), encoding="utf-8").read()
+        i = t.find("$('vi').textContent")
+        if i < 0: continue
+        seg = t[i:i + 420]
+        # (a) 类特征：6 位小数的差值；含「误差界/理论」的 (b) 类不计
+        if not re.search(r"nf\([^)]*-\s*[^)]*,\s*6\)", seg): continue
+        if "误差界" in seg or "理论" in seg: continue
+        if "仅作实现自检" not in seg: miss_c3.append(h)
+    if miss_c3: bad(f"(a) 类残差缺「仅作实现自检」：{miss_c3}")
+    else: ok("(a) 类残差均标注「仅作实现自检」")
 
 print(json.dumps({"oks": oks, "fails": fails}, ensure_ascii=False, indent=1))
 sys.exit(1 if fails else 0)
