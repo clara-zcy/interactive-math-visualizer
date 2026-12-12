@@ -316,7 +316,7 @@ function render(){
     `<circle class="cdot" cx="${px(x)}" cy="${py(y)}" r="5"/>`;
   $('v1').textContent = nf(d); $('v2').textContent = nf(pf);
   $('vr').textContent = nf(pf / d, 6);
-  $('vi').textContent = `PF − d(P,准线) = ${nf(pf - d, 6)}`;
+  $('vi').textContent = `PF − d(P,准线) = ${nf(pf - d, 6)}　（仅作实现自检）`;
 }
 mkSlider('p', 0.6, 2.4, 0.1, 1.2, v => { p = v; render(); });
 /* ═══════════ 内核区结束 ═══════════ */

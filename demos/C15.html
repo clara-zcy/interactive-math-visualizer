@@ -334,7 +334,7 @@ function render(){
   $('v1').textContent = nf(r1); $('v2').textContent = nf(r2);
   $('vr').textContent = nf(val, 4);
   $('vi').textContent = `与 2a = ${nf(2 * A, 3)} 之差 ${nf(val - 2 * A, 6)}` +
-    (degen ? '　（e=1：b=0，椭圆退化成线段）' : '');
+    (degen ? '　（e=1：b=0，椭圆退化成线段）' : '') + '　（仅作实现自检）';
 }
 mkSlider('e', 0.3, 1.6, 0.02, 0.6, v => { ecc = v; render(); });
 /* ═══════════ 内核区结束 ═══════════ */

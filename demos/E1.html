@@ -313,7 +313,7 @@ function render(){
   const s = 34;
   const P = {
     front: { cx: 92,  cy: 150, f: p => [p[0], p[2]] },     // 正视图：弃 y
-    side:  { cx: 238, cy: 150, f: p => [p[1], p[2]] },     // 侧视图：弃 x
+    side:  { cx: 238, cy: 150, f: p => [-p[1], p[2]] },    // 侧视图：弃 x；取 -y 使"后方在左"，与俯视图"上方=后方"一致
     top:   { cx: 92,  cy: 262, f: p => [p[0], -p[1]] }     // 俯视图：弃 z
   };
   const pr = (p, v) => { const q = v.f(p); return [v.cx + s * q[0], v.cy - s * q[1]]; };
@@ -327,6 +327,16 @@ function render(){
   // 高平齐：正视图顶边 → 侧视图顶边
   d += `<line x1="${P.front.cx + s}" y1="${P.front.cy - s * HH}" x2="${P.side.cx - s}" y2="${P.side.cy - s * HH}"
          stroke="var(--c1)" stroke-width=".8" stroke-dasharray="3 4" opacity=".5"/>`;
+  // 宽相等：俯视图的南北向宽 = 侧视图的东西向宽（同一个几何量 2）
+  const bx = P.top.cx + s + 9, by = P.side.cy + 9;
+  d += `<line x1="${bx}" y1="${P.top.cy - s}" x2="${bx}" y2="${P.top.cy + s}" stroke="var(--c3)" stroke-width=".8" opacity=".85"/>`;
+  d += `<line x1="${bx - 3}" y1="${P.top.cy - s}" x2="${bx + 3}" y2="${P.top.cy - s}" stroke="var(--c3)" stroke-width=".8"/>`;
+  d += `<line x1="${bx - 3}" y1="${P.top.cy + s}" x2="${bx + 3}" y2="${P.top.cy + s}" stroke="var(--c3)" stroke-width=".8"/>`;
+  d += `<text class="tick" x="${bx + 4}" y="${P.top.cy + 3}">2</text>`;
+  d += `<line x1="${P.side.cx - s}" y1="${by}" x2="${P.side.cx + s}" y2="${by}" stroke="var(--c3)" stroke-width=".8" opacity=".85"/>`;
+  d += `<line x1="${P.side.cx - s}" y1="${by - 3}" x2="${P.side.cx - s}" y2="${by + 3}" stroke="var(--c3)" stroke-width=".8"/>`;
+  d += `<line x1="${P.side.cx + s}" y1="${by - 3}" x2="${P.side.cx + s}" y2="${by + 3}" stroke="var(--c3)" stroke-width=".8"/>`;
+  d += `<text class="tick" x="${P.side.cx + s + 5}" y="${by + 3.5}">2</text>`;
 
   for (const key of ['front', 'side', 'top']){
     const v = P[key];
@@ -348,9 +358,9 @@ function render(){
 
   $('v1').textContent = '2';
   $('v2').textContent = nf(HH, 1);
-  $('vr').textContent = '长对正 ✓ 高平齐 ✓';
-  $('vi').textContent = `正视图宽 ${2 * s}px，俯视图宽 ${2 * s}px（长对正）　` +
-    `正视/侧视高 ${(s * HH).toFixed(0)}px（高平齐）`;
+  $('vr').textContent = '长对正 ✓ 高平齐 ✓ 宽相等 ✓';
+  $('vi').textContent = `正视/俯视宽 ${2 * s}px（长对正）　正视/侧视高 ${(s * HH).toFixed(0)}px（高平齐）` +
+    `　俯视深 2 = 侧视宽 2（宽相等）`;
 }
 
 mkSlider('高 h', 1, 3, 0.1, 2, v => { HH = v; render(); });

@@ -327,7 +327,8 @@ function render(){
   $('v2').textContent = P ? nf(dist, 3) : '—';
   $('vr').textContent = (P && dist > 1e-6) ? nf(pf / dist, 4) : '—';
   $('vi').textContent = P ? `|PF| − e·d = ${nf(pf - e * dist, 6)}　e = ${nf(e, 2)} → ` +
-    (e < 0.995 ? 'ellipse' : e > 1.005 ? 'hyperbola (2 branches)' : 'parabola') : 'P is out of range — drag it back';
+    (e < 0.995 ? 'ellipse' : e > 1.005 ? 'hyperbola (2 branches)' : 'parabola') +
+    '　（仅作实现自检）' : 'P is out of range — drag it back';
 }
 mkSlider('e', 0.2, 1.8, 0.02, 0.6, v => { e = v; render(); });
 /* ═══════════ 内核区结束 ═══════════ */
