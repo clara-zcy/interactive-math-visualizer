@@ -1,6 +1,6 @@
 # 高中数学可视化
 
-<p align="center"><img src="docs/shots/C14.png" width="430" alt="圆锥曲线：拖 e 从 0.2 到 1.8，PF÷d 恒等于 e"></p>
+<p align="center"><img src="docs/shots/C14.gif" width="500" alt="圆锥曲线：拖 e 从 0.2 到 1.8，PF÷d 恒等于 e"></p>
 
 <p align="center">
   <b>拖动、旋转、调滑块——屏幕上有一行数字当场告诉你：你以为会变的那个量，其实没变。</b><br>
