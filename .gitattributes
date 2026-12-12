@@ -1,3 +1,7 @@
 * text=auto eol=lf
 *.png binary
 *.zip binary
+
+# 语言统计：36 个 HTML 演示是主体，不要显示成 Python 项目
+*.html linguist-detectable=true
+
